@@ -40,6 +40,14 @@ if command -v emacs &> /dev/null; then
     export PATH="${HOME}/.config/emacs/bin:$PATH"
 fi
 
+# p10k emacs compatibility rainbow mode fix
+if [[ $INSIDE_EMACS == vterm ]]; then
+  _p10k_user_config=$HOME/.p10k-emacs.zsh
+else
+  _p10k_user_config=$HOME/.p10k.zsh
+fi
+[[ -f $_p10k_user_config ]] && source $_p10k_user_config
+
 # Cloakbrowser Key
 #export CLOAKBROWSER_LICENSE_KEY=key
 

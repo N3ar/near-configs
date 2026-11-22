@@ -61,9 +61,10 @@ get_script_dir()
 is_installed() {
     local binary="${1}"
     if command -v "${binary}" > /dev/null 2>&1; then
-        notify w "${binary} is already installed"
+        notify i "${binary} is already installed"
         return 0
     fi
+    notify i "${binary} is not installed"
     return 1
 }
 

@@ -2,7 +2,8 @@
 
 set -euo pipefail
 
-# TODO Remove HELPERS and ENV, manually define everything in this script so it can be pasted into place
+# TODO Remove HELPERS and ENV, manually define everything in this script so it
+# can be pasted into place
 source ./HELPERS.sh
 source ./ENV.sh
 
@@ -34,18 +35,21 @@ else
     fi
 fi
 
-# Fetch most recent guix install script from mirror
-# TODO Update endpoint to proper endpoint
+# Fetch most recent stable guix install script from mirror
 pushd /tmp
-wget https://git.savannah.gnu.org/cgit/guix.git/plain/etc/guix-install.sh
+wget https://git.gnu.org/guix-install.sh
 chmod +x guix-install.sh
 sudo ./guix-install.sh
 popd
 
-# Copy channels into configuration directories of interest
+# Copy channels into user configs
 pushd ${SCRIPT_DIR}/guix-configs
-cp channels.scm ${HOME}/.config/guix
-sudo cp channels.scm /etc/guix
+mkdir -p ${HOME}/.config/guix
+cp channels.scm ${HOME}/.config/guix/
+
+# Copy system channels into system guix config
+sudo mkdir -p /etc/guix/
+sudo cp system-channels.scm /etc/guix/channels.scm
 popd
 
 # put everything in place
@@ -82,7 +86,7 @@ popd
 #fi
 
 notify "Updating system guix"
-sudo guix pull && guix upgrade
+sudo guix pull && sudo guix upgrade
 
 notify "Updating user guix"
 guix pull && guix upgrade

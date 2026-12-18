@@ -1,4 +1,4 @@
-# Configs
+# Near's Configs
 
 A shortcuts to setting up new environments. I got tired of doing it bit by bit and forgetting pieces. More tools will be added as they become things I install or think I may install on more than one machine.
 
@@ -15,11 +15,16 @@ Run the scripts in the following order:
 - tmux-install.sh
 - font-install.sh
 - zsh-install.sh (logout and then back in)
-- p10k-install.sh 
+- p10k-install.sh
 
 ### Remote Machines
 
 Remote machines require less. First and non-guix neovim should suffice.
+
+### Define Typewriter
+
+I put together a simple config for machines that I use as a typewriter.
+These configs need to run in serial with minimal user requirements.
 
 ## General Tools
 
@@ -34,7 +39,8 @@ Remote machines require less. First and non-guix neovim should suffice.
 
 ### Emacs Sequence
 
-TODO CONFIRM
+- [ ] TODO CONFIRM
+
 - emacs-install.sh
 - doom-emacs-install.sh
 - copy configs

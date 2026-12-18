@@ -1,0 +1,12 @@
+FROM ./MiniCPM5-15B-A2.5B-Q4_K_M.gguf
+
+# Context Window
+PARAMETER num_ctx 262144
+#PARAMETER num_ctx 524288
+
+# Thinking Mode Config
+PARAMETER temperature 1.0
+PARAMETER top_p 0.95
+PARAMETER top_k 0
+PARAMETER min_p 0.0
+PARAMETER repeat_penalty 1.0

@@ -1,9 +1,15 @@
 #!/bin/bash
 
+# Support ZSH Syntax Highlighting
 if [ -f /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]; then
     source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 fi
 
+#
+# PACKAGE MANAGEMENT SUPPORT
+###############################################################################
+
+# Export flatpak information 
 if command -v flatpak > /dev/null 2>&1; then
     #export XDG_DATA_DIRS="/var/lib/flatpak/exports/share:/usr/share:$XDG_DATA_DIRS"
     export XDG_DATA_DIRS="$HOME/.local/share/flatpak/exports/share:/usr/share:$XDG_DATA_DIRS"
@@ -11,19 +17,23 @@ if command -v flatpak > /dev/null 2>&1; then
     export FLATPAK_USER_DIR="$HOME/.local/share/flatpak"
 fi
 
-# If we are using guix, source profile
+# Setup guix environment
 if command -v guix &> /dev/null; then
+    # TODO Confirm why I am exporting both the current and .guix-profile
+    # --- Export guix profile --------------------------
     export GUIX_PROFILE="${HOME}/.config/guix/current"
     . "${GUIX_PROFILE}/etc/profile"
 
     export GUIX_PROFILE="${HOME}/.guix-profile"
     . "${GUIX_PROFILE}/etc/profile"
+    # --------------------------------------------------
 
-    # --- nss-certs exposed to the environment --------------
+    # --- Expose nss-certs to the environment ---------------
     export SSL_CERT_DIR="$HOME/.guix-profile/etc/ssl/certs"
     export SSL_CERT_FILE="$SSL_CERT_DIR/ca-certificates.crt"
     # -------------------------------------------------------
 
+    # --- Export supported Locales 
     export GUIX_LOCPATH="${GUIX_PROFILE}/lib/locale"
 
     if [ -n "$GUIX_ENVIRONMENT" ]; then
@@ -32,6 +42,12 @@ if command -v guix &> /dev/null; then
         fi
     fi
 fi
+
+### END PACKAGE MANAGER SUPPORT ###############################################
+
+#
+# DOOM EMACS SUPPORT
+###############################################################################
 
 # Add Doom Emacs to PATH
 if command -v emacs &> /dev/null; then
@@ -42,17 +58,28 @@ fi
 
 # p10k emacs compatibility rainbow mode fix
 if [[ $INSIDE_EMACS == vterm ]]; then
-  _p10k_user_config=$HOME/.p10k-emacs.zsh
+    _p10k_user_config=$HOME/.p10k-emacs.zsh
 else
-  _p10k_user_config=$HOME/.p10k.zsh
+    _p10k_user_config=$HOME/.p10k.zsh
 fi
 [[ -f $_p10k_user_config ]] && source $_p10k_user_config
+
+### END DOOM EMACS SUPPORT ####################################################
+
+# Add opencode v1 to PATH if installed
+OPENCODE_BIN="${HOME}/.opencode/bin/opencode"
+if [[ -x ${OPENCODE_BIN} ]]; then
+    export PATH="$HOME/.opencode/bin:$PATH"
+fi
 
 # Cloakbrowser Key
 #export CLOAKBROWSER_LICENSE_KEY=key
 
-SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
-if [ -f ${SCRIPT_DIR}/.near-aliases ]; then
-    . ${SCRIPT_DIR}/.near-aliases
-fi
+# TODO Currently these are manually in the zshrc.patch
+# One day it will make sense to have them call eachother, but that has caused
+# errors in the past.
+#SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
+#if [ -f ${SCRIPT_DIR}/.near-aliases ]; then
+#    . ${SCRIPT_DIR}/.near-aliases
+#fi
 

@@ -15,10 +15,10 @@ notify "Downloading install script from GitHub repo"
 URL="https://raw.githubusercontent.com/SohamTilekar/llvm-ir-studio/main/scripts/install.sh"
 notify d "URL: ${URL}"
 notify d "Install Script: $(pwd)/${INSTALLER}"
-curl -fsSL '${URL}' -o "${INSTALLER}" || { notify e "Installer download failed"; exit 1; }
+curl -fsSL "${URL}" -o "${INSTALLER}" || { notify e "Installer download failed"; exit 1; }
 
 notify "Installing..."
-${INSTALLER} || { notify f "Installer failed returning: ${?}"; exit 1; }
+bash ${INSTALLER} || { notify f "Installer failed returning: ${?}"; popd; exit 1; }
 
 popd # tmp
 

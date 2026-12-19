@@ -14,18 +14,24 @@
 (package! spacemacs-theme)
 (package! forge)
 (package! pandoc-mode)
+
 ;; NOTE Activity watch doesn't really work
 (package! activity-watch-mode)
+
 ;; agent-shell support
 (package! shell-maker)
 (package! acp)
 (package! agent-shell)
+
+;; requests supporting emacs-opencode
+(package! request)
 
 ;; To install a package directly from a remote git repo, you must specify a
 ;; `:recipe'. You'll find documentation on what `:recipe' accepts here:
 ;; https://github.com/radian-software/straight.el#the-recipe-format
 ;; (package! another-package
 ;;   :recipe (:host github :repo "username/repo"))
+(package! emacs-opencode :recipe (:host github :repo "jdormit/emacs-opencode"))
 (package! codium :recipe (:host github :repo "Exafunction/codeium.el"))
 (package! gptel :recipe (:nonrecursive t))
 (package! claudemacs :recipe (:host github :repo "cpoile/claudemacs"))

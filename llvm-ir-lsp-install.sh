@@ -5,16 +5,22 @@ set -euo pipefail
 source ./ENV.sh
 source ./HELPERS.sh
 
-notify "Doing LLVM IR Studio (Lang Server) binary install"
-pushd /tmp
-curl -fsSL https://raw.githubusercontent.com/SohamTilekar/llvm-ir-studio/main/install.sh | bash
-ERRNUM=$?
-popd # tmp
+TGT="llvm-ir-ls"
+INSTALLER="${TGT}-install.sh"
 
-if [[ $ERRNUM -ne 0 ]]; then
-    notify f "Installation failed returning: ${ERRNUM}"
-    exit ${ERRNUM}
-fi
+notify "Installing LLVM IR Studio (Lang Server) via binary install"
+pushd /tmp
+
+notify "Downloading install script from GitHub repo"
+URL="https://raw.githubusercontent.com/SohamTilekar/llvm-ir-studio/main/scripts/install.sh"
+notify d "URL: ${URL}"
+notify d "Install Script: $(pwd)/${INSTALLER}"
+curl -fsSL '${URL}' -o "${INSTALLER}" || { notify e "Installer download failed"; exit 1; }
+
+notify "Installing..."
+${INSTALLER} || { notify f "Installer failed returning: ${?}"; exit 1; }
+
+popd # tmp
 
 notify s "Installation successful!"
 notify "Install into Doom Emacs to use it in the editor"

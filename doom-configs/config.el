@@ -298,9 +298,30 @@ Otherwise, open with the system default browser."
 (use-package! emacs-opencode
   :commands (opencode
              opencode-ask
+             opencode-ask-contextual
              opencode-open-session
              opencode-sessions
-             opencode-sessions-sidebar))
+             opencode-sessions-sidebar
+             opencode-send-to-session
+             opencode-send-context-to-session
+             opencode-sessions-indicator-mode)
+  :init
+  (map! :leader
+        (:prefix "o l"
+                 (:prefix "o"
+                  :desc "opencode (new session)"            "RET" #'opencode
+                  :desc "opencode ask with context"         "a"   #'opencode-ask-contextual
+                  :desc "opencode ask"                      "A"   #'opencode-ask
+                  :desc "opencode open session"             "r"   #'opencode-open-session
+                  :desc "opencode sessions"                 "s"   #'opencode-sessions
+                  :desc "opencode sessions sidebar"         "b"   #'opencode-sessions-sidebar
+                  :desc "opencode send to session"          "S"   #'opencode-send-to-session
+                  :desc "opencode send context to session"  "X"   #'opencode-send-context-to-session
+                  :desc "opencode mode-line indicator"      "i"   #'opencode-sessions-indicator-mode)))
+  (after! which-key
+    (which-key-add-key-based-replacements
+      (general--concat t doom-leader-key "o l o") "opencode"
+      (general--concat t doom-leader-alt-key "o l o") "opencode")))
 
 ;; GPTEL Install
 ;; TODO Put in Keyring
@@ -308,7 +329,7 @@ Otherwise, open with the system default browser."
 ;; - OPENAI_API_KEY: used for the OpenAI backend
 ;; - ANTHROPIC_API_KEY: optional if you also configure an Anthropic backend in gptel
 ;;:init
-  ;;;; Helper to fetch secrets from env or auth-source (Doom already enables auth-source).
+;;;; Helper to fetch secrets from env or auth-source (Doom already enables auth-source).
 ;;(defun my/auth-source-secret (host &optional user)
 ;;"Return a secret for HOST (and optional USER) from auth-source, or nil."
 ;;(require 'auth-source)
@@ -366,16 +387,17 @@ Otherwise, open with the system default browser."
   (defun near/gptel-ollama-planner() (interactive) (near/gptel-use-ollama 'qwen3.5:9b))
 
   ;; Keybindings need to be available before loading
-  :init
-  (map! :leader
-        (:prefix "o l"
-         :desc "gptel" "RET" #'gptel
-         :desc "gptel menu" "m" #'gptel-menu
-         :desc "gptel Ollama worker (qwen3:8b)" "w" #'near/gptel-ollama-worker
-         :desc "gptel Ollama coder (qwen2.5-coder:7b)" "c" #'near/gptel-ollama-coder
-         :desc "gptel Ollama planner (qwen3.5:9b)" "p" #'near/gptel-ollama-planner
-         :desc "gptel OpenAI thinker (gpt-5.2)" "x" #'near/gptel-openai-think
-         :desc "gptel OpenAI worker (gpt-5-mini)" "g" #'near/gptel-openai-mini))
+  ;; NOTE Currently Disabled
+  ;;:init
+  ;;(map! :leader
+  ;;(:prefix "o l"
+  ;;:desc "gptel" "RET" #'gptel
+  ;;:desc "gptel menu" "m" #'gptel-menu
+  ;;:desc "gptel Ollama worker (qwen3:8b)" "w" #'near/gptel-ollama-worker
+  ;;:desc "gptel Ollama coder (qwen2.5-coder:7b)" "c" #'near/gptel-ollama-coder
+  ;;:desc "gptel Ollama planner (qwen3.5:9b)" "p" #'near/gptel-ollama-planner
+  ;;:desc "gptel OpenAI thinker (gpt-5.2)" "x" #'near/gptel-openai-think
+  ;;:desc "gptel OpenAI worker (gpt-5-mini)" "g" #'near/gptel-openai-mini))
 
   ;; Label the prefix in which-key instead of using (:prefix (".." . "LLM")).
   (after! which-key
@@ -546,8 +568,8 @@ Otherwise, open with the system default browser."
 (defun near/setup-custom-font-fallbacks-linux ()
   (interactive)
   "Configure font fallbacks on linux for symbols and emojis.
-  This will need to be called every time you change your font size,
-  to load the new symbol and emoji fonts."
+This will need to be called every time you change your font size,
+to load the new symbol and emoji fonts."
 
   (setq use-default-font-for-symbols nil)
 
@@ -619,15 +641,25 @@ Otherwise, open with the system default browser."
   (setq activity-watch-api-host "http://localhost:5600")
   (global-activity-watch-mode 1))
 
-;;;; Enable Grammar/ Spell check via eglot
+;; Configure EGLOT Extras
 (after! eglot
   (setq-default eglot-workspace-configuration
                 '(:ltex-ls-plus (:language "en-US")))
+
+  ;; Enable Grammar/ Spell check via eglot
   (require 'eglot-ltex-plus)
   (dolist (mode-entry eglot-ltex-plus-active-modes)
     (let* ((mode (if (consp mode-entry) mode-entry))
            (hook (intern (format "%s-hook" mode))))
-      (add-hook hook #'eglot-ensure))))
+      (add-hook hook #'eglot-ensure)))
+
+  ;; Enable LLVM IR language server
+  (add-to-list 'eglot-server-programs
+               '(llvm-mode . ("llvm-ir-ls" "lsp"))))
+
+;; LLVM IR
+(add-to-list 'auto-mode-alist '("\\.ll\\'" . llvm-mode))
+(add-hook 'llvm-mode-hook #'eglot-ensure)
 
 ;; Load scripts
 (load! "lisp/scripts")

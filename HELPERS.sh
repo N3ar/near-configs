@@ -12,7 +12,7 @@ notify() {
     case "$level" in
         "d" | "debug") # TODO Make grey
             shift
-            echo -e "${ts} [\'] ${@}"
+            echo -e "${ts} ['] ${@}"
             ;;
         "i" | "info")
             shift

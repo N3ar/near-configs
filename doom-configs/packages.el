@@ -14,23 +14,43 @@
 (package! spacemacs-theme)
 (package! forge)
 (package! pandoc-mode)
+
 ;; NOTE Activity watch doesn't really work
 (package! activity-watch-mode)
+
 ;; agent-shell support
 (package! shell-maker)
 (package! acp)
 (package! agent-shell)
+
+;; requests supporting emacs-opencode
+(package! request)
 
 ;; To install a package directly from a remote git repo, you must specify a
 ;; `:recipe'. You'll find documentation on what `:recipe' accepts here:
 ;; https://github.com/radian-software/straight.el#the-recipe-format
 ;; (package! another-package
 ;;   :recipe (:host github :repo "username/repo"))
+(package! emacs-opencode :recipe (:host github :repo "jdormit/emacs-opencode"))
 (package! codium :recipe (:host github :repo "Exafunction/codeium.el"))
 (package! gptel :recipe (:nonrecursive t))
 (package! claudemacs :recipe (:host github :repo "cpoile/claudemacs"))
 (package! eglot-ltex-plus
   :recipe (:host github :repo "emacs-languagetool/eglot-ltex-plus"))
+;; TODO Use a local version instead to guarantee match
+;;      I put additonal modules for later below for when that is relevant
+(package! llvm-mode
+  :recipe (:host github :repo "nverno/llvm-mode"))
+;; NOTE ENABLE ONCE USING LOCAL
+;;(package! tablegen-mode
+;;:recipe (:local-repo "/path/to/llvm-project/llvm/utils/emacs"
+;;:files ("tablegen-mode.el")
+;;:build (:not compile)))
+;;
+;;(package! mlir-mode
+;;:recipe (:local-repo "/path/to/llvm-project/mlir/utils/emacs"
+;;:files ("mlir-mode.el" "mlir-lsp-client.el")
+;;:build (:not compile)))
 
 ;; If the package you are trying to install does not contain a PACKAGENAME.el
 ;; file, or is located in a subdirectory of the repo, you'll need to specify

@@ -34,7 +34,11 @@
 ;; `load-theme' function. This is the default:
 ;;(setq doom-theme 'doom-one)
 
-;;; Code:
+;;; Code
+;;; TODO Remove GPTEL, prefer hermes anyways
+;;;     It is likely unmaintained
+;;; TODO Figure out if it is better to have functions defined together or where
+;;;     they are used
 ;; Helpers
 (defun near/unsetenv (var)
   "Remove VAR from Emacs process environment."
@@ -84,13 +88,14 @@
 
 ;; Configure spacemacs dark
 (setq doom-theme 'spacemacs-dark)
+                                        ;frame-background-mode 'dark)
 
 ;; Darken spacemacs buffer Spacemacs background theme to match number column
-(defun my/spacemacs-better-bg ()
-  ;; TODO Fix this so it works in regular case as well as in terminal/tty
-  ;; TODO Probe for 256 color availability & adjust
-  ;; NOTE If I want to use #171421 I will get deep blue from gnome term
+(defun near/spacemacs-better-bg ()
   "Set the buffer background to match backgroun above."
+  ;; TODO Fix this so it works in my regular case as well as in terminal
+  ;; TODO Probe for 256bit color availability & adjust
+  ;; NOTE IF I want to use #171421 I will get the deep blue from gnome term
   (let ((bg (if (display-graphic-p) "#212026" "black")))
     (setq frame-background-mode 'dark)
     (set-face-background 'default bg)
@@ -102,7 +107,7 @@
     (when (facep 'font-lock-comment-face)
       (set-face-background 'font-lock-comment-face bg))))
 
-(add-hook 'doom-load-theme-hook #'my/spacemacs-better-bg)
+(add-hook 'doom-load-theme-hook #'near/spacemacs-better-bg)
 
 ;; rm fringe
 ;;(fringe-mode 0)
@@ -114,6 +119,12 @@
 ;; If you use `org' and don't want your org files in the default location below,
 ;; change `org-directory'. It must be set before org loads!
 (setq org-directory "~/org/")
+
+;;;; Inline completion in Elisp eval prompt with company
+;;(add-hook 'eval-expression-minibuffer-setup-hook
+;;(lambda ()
+;;(setq-local completion-preview-overlay-priority 1200)
+;;(completion-preview-mode 1)))
 
 ;;; Commentary:
 ;; Whenever you reconfigure a package, make sure to wrap your config in an
@@ -151,34 +162,69 @@
 ;;; Code:
 ;; Set vterm font
 (setq doom-unicode-font doom-font)
-
-;; TODO Might be able to get rid of this since it doesn't help with symbols
-;; TODO What would help get the symbols and spacing right on p10k?
-(defvar my/vterm-font-family "MesloLGS NF"
-  "Font family to use in vterm buffers.")
+;; NOTE Removed by preference
+;;(defvar my/vterm-font-family "MesloLGS NF"
+;;"Font family to use in vterm buffers.")
 
 (after! vterm
-  (add-hook 'vterm-mode-hook
-            (lambda ()
-              (setq-local buffer-face-mode-face `(:family my/vterm-font-family))
-              (buffer-face-mode 1)))
+  ;;(add-hook 'vterm-mode-hook
+  ;;(lambda ()
+  ;;(setq-local buffer-face-mode-face `(:family my/vterm-font-family))
+  ;;(buffer-face-mode 1)))
   (setq vterm-module-cmake-args "-DUSE_SYSTEM_LIBVTERM=yes"))
+
+;; org-logseq enable in logseq dir
+(defun near/enable-org-logseq ()
+  "Enable `org-logseq-mode' if the current file is inside `org-logseq-dir'."
+  (when (and buffer-file-name
+             (file-in-directory-p buffer-file-name org-logseq-dir))
+    (org-logseq-mode 1)))
 
 ;; Configure org-logseq
 (use-package! org-logseq
   :custom
-  (org-logseq-dir "~/notes"))
+  (org-logseq-dir "~/Documents/notes")
+  :hook
+  (org-mode . near/enable-org-logseq))
 
 ;; Configure embr
 (use-package! embr
+  :defer t
   :init
   (setq embr-dispatch-key "C-c")
   :config
   ;; Set to 'canvas if you have Emacs canvas patch, otherwise it defaults to image streaming
   ;; (setq embr-render-backend 'canvas)
   (setq embr-hover-rate 25)          ; Lower hover rate to reduce CDP load
-  (setq embr-jpeg-quality 75)        ; Drop qual 80>75 for faster frame encoding
-  (setq browse-url-browser-function #'embr-browse-url))
+  (setq embr-jpeg-quality 75))       ; Drop qual 80>75 for faster frame encoding
+
+;; Browser dispatch
+;; Browser dispatch
+(defun near/browse-url (url &optional new-window)
+  "Ask whether to open URL in Emacs or the system browser.
+
+In graphical Emacs, prefer embr and fall back to EWW
+if embr raises an error.
+In terminal Emacs, use EWW.
+Otherwise, open with the system default browser."
+  (if (y-or-n-p "Open in Emacs? ")
+      (if (display-graphic-p)
+          (condition-case err
+              (progn
+                (require 'embr)
+                (embr-browse url new-window))
+            (error
+             (message "embr failed: %s; falling back to EWW"
+                      (error-message-string err))
+             (eww-browse-url url new-window)))
+        (eww-browse-url url new-window))
+    (browse-url-xdg-open url new-window)))
+
+;; Browser routing
+(after! browse-url
+  (setq browse-url-browser-function #'near/browse-url
+        browse-url-secondary-browser-function
+        #'browse-url-xdg-open))
 
 ;; Configure eaf - Emacs Application Framework - for stable browser alt to embr
 ;;(use-package! :eaf
@@ -187,6 +233,8 @@
 ;;(setq browse-url-browser-function 'eaf-open-browser)
 ;;(setq eaf-browser-enable-adblocker "true")
 ;;(setq eaf-browser-continue-where-left-off t))
+
+;; END Browser Configuration
 
 ;; Configure mu4e / email
 (after! mu4e
@@ -246,13 +294,42 @@
               (setq-local fill-column 80)
               (auto-fill-mode 1))))
 
+;; Configure emacs-opencode - Lazy load the packages upon use
+(use-package! emacs-opencode
+  :commands (opencode
+             opencode-ask
+             opencode-ask-contextual
+             opencode-open-session
+             opencode-sessions
+             opencode-sessions-sidebar
+             opencode-send-to-session
+             opencode-send-context-to-session
+             opencode-sessions-indicator-mode)
+  :init
+  (map! :leader
+        (:prefix "o l"
+                 (:prefix "o"
+                  :desc "opencode (new session)"            "RET" #'opencode
+                  :desc "opencode ask with context"         "a"   #'opencode-ask-contextual
+                  :desc "opencode ask"                      "A"   #'opencode-ask
+                  :desc "opencode open session"             "r"   #'opencode-open-session
+                  :desc "opencode sessions"                 "s"   #'opencode-sessions
+                  :desc "opencode sessions sidebar"         "b"   #'opencode-sessions-sidebar
+                  :desc "opencode send to session"          "S"   #'opencode-send-to-session
+                  :desc "opencode send context to session"  "X"   #'opencode-send-context-to-session
+                  :desc "opencode mode-line indicator"      "i"   #'opencode-sessions-indicator-mode)))
+  (after! which-key
+    (which-key-add-key-based-replacements
+      (general--concat t doom-leader-key "o l o") "opencode"
+      (general--concat t doom-leader-alt-key "o l o") "opencode")))
+
 ;; GPTEL Install
 ;; TODO Put in Keyring
 ;; NOTE: Do NOT store API keys in plaintext in config.el. Prefer env vars or auth-source.
 ;; - OPENAI_API_KEY: used for the OpenAI backend
 ;; - ANTHROPIC_API_KEY: optional if you also configure an Anthropic backend in gptel
 ;;:init
-  ;;;; Helper to fetch secrets from env or auth-source (Doom already enables auth-source).
+;;;; Helper to fetch secrets from env or auth-source (Doom already enables auth-source).
 ;;(defun my/auth-source-secret (host &optional user)
 ;;"Return a secret for HOST (and optional USER) from auth-source, or nil."
 ;;(require 'auth-source)
@@ -292,7 +369,7 @@
     "gptel backend for local Ollama models.")
 
   ;; --- Convenience commands for fast switching (buffer-local) ---
-  (defun my/gptel-use-ollama (&optional model)
+  (defun near/gptel-use-ollama (&optional model)
     "Switch current buffer to Ollama backend, optionally selecting MODEL."
     (interactive)
     (setq-local gptel-backend my/gptel-ollama-backend)
@@ -305,21 +382,22 @@
   ;;("max_completion_tokens" . 1500)
   ;;)))
 
-  (defun my/gptel-ollama-worker () (interactive) (my/gptel-use-ollama 'qwen3:8b))
-  (defun my/gptel-ollama-coder  () (interactive) (my/gptel-use-ollama 'qwen2.5-coder:7b-instruct))
-  (defun my/gptel-ollama-planner() (interactive) (my/gptel-use-ollama 'qwen3.5:9b))
+  (defun near/gptel-ollama-worker () (interactive) (near/gptel-use-ollama 'qwen3:8b))
+  (defun near/gptel-ollama-coder  () (interactive) (near/gptel-use-ollama 'qwen2.5-coder:7b-instruct))
+  (defun near/gptel-ollama-planner() (interactive) (near/gptel-use-ollama 'qwen3.5:9b))
 
   ;; Keybindings need to be available before loading
-  :init
-  (map! :leader
-        (:prefix "o l"
-         :desc "gptel" "RET" #'gptel
-         :desc "gptel menu" "m" #'gptel-menu
-         :desc "gptel Ollama worker (qwen3:8b)" "w" #'my/gptel-ollama-worker
-         :desc "gptel Ollama coder (qwen2.5-coder:7b)" "c" #'my/gptel-ollama-coder
-         :desc "gptel Ollama planner (qwen3.5:9b)" "p" #'my/gptel-ollama-planner
-         :desc "gptel OpenAI thinker (gpt-5.2)" "x" #'my/gptel-openai-think
-         :desc "gptel OpenAI worker (gpt-5-mini)" "g" #'my/gptel-openai-mini))
+  ;; NOTE Currently Disabled
+  ;;:init
+  ;;(map! :leader
+  ;;(:prefix "o l"
+  ;;:desc "gptel" "RET" #'gptel
+  ;;:desc "gptel menu" "m" #'gptel-menu
+  ;;:desc "gptel Ollama worker (qwen3:8b)" "w" #'near/gptel-ollama-worker
+  ;;:desc "gptel Ollama coder (qwen2.5-coder:7b)" "c" #'near/gptel-ollama-coder
+  ;;:desc "gptel Ollama planner (qwen3.5:9b)" "p" #'near/gptel-ollama-planner
+  ;;:desc "gptel OpenAI thinker (gpt-5.2)" "x" #'near/gptel-openai-think
+  ;;:desc "gptel OpenAI worker (gpt-5-mini)" "g" #'near/gptel-openai-mini))
 
   ;; Label the prefix in which-key instead of using (:prefix (".." . "LLM")).
   (after! which-key
@@ -328,7 +406,7 @@
       (general--concat t doom-leader-alt-key "o l") "LLM"))
 
   :config
-  (setq! gptel-api-key "replace")
+  (setq! gptel-api-key "replaceme")
 
   ;; Set default model
   (setq! gptel-backend my/gptel-ollama-backend)
@@ -346,15 +424,15 @@
 
 (after! gptel
   ;; Built-in backend (already registered by gptel)
-  (defvar my/gptel-openai-backend (gptel-get-backend "ChatGPT"))
+  (defvar near/gptel-openai-backend (gptel-get-backend "ChatGPT"))
 
-  (defun my/gptel-use-openai (&optional model)
+  (defun near/gptel-use-openai (&optional model)
     (interactive)
-    (setq-local gptel-backend my/gptel-openai-backend)
+    (setq-local gptel-backend near/gptel-openai-backend)
     (when model (setq-local gptel-model model)))
 
-  (defun my/gptel-openai-mini  () (interactive) (my/gptel-use-openai 'gpt-5-mini))
-  (defun my/gptel-openai-think () (interactive) (my/gptel-use-openai 'gpt-5.2)))
+  (defun near/gptel-openai-mini  () (interactive) (near/gptel-use-openai 'gpt-5-mini))
+  (defun near/gptel-openai-think () (interactive) (near/gptel-use-openai 'gpt-5.2)))
 
 ;; Claudemacs Install
 (use-package! claudemacs
@@ -367,7 +445,7 @@
     "Configure env for Claude Code -> local Ollama."
     (interactive)
     ;; Ollama's Claude Code integration uses these 3 vars
-    (setenv "ANTHROPIC_BASE_URL" "http://localhost:11434")
+    (setenv "ANTHROPIC_BASE_URL" "http://192.168.20.96:11434")
     (setenv "ANTHROPIC_AUTH_TOKEN" "ollama")
     ;;(setenv "ANTHROPIC_API_KEY" "")
     (message "Claude Code: using LOCAL Ollama (http://localhost:11434)"))
@@ -486,9 +564,8 @@
          :inherit-env t))
   (setq agent-shell-openai-default-session-mode-id "agent"))
 
-
 ;; Font Fallback on linux
-(defun my/setup-custom-font-fallbacks-linux ()
+(defun near/setup-custom-font-fallbacks-linux ()
   (interactive)
   "Configure font fallbacks on linux for symbols and emojis.
 This will need to be called every time you change your font size,
@@ -509,6 +586,7 @@ to load the new symbol and emoji fonts."
   (set-fontset-font t 'symbol "DejaVu Sans Mono" nil 'prepend)
   ;; Most preferred for symbols -- use your main font here
   (set-fontset-font t 'symbol "JetBrainsMono Nerd Font Mono" nil 'prepend)
+  (set-fontset-font t 'symbol "Symbols Nerd Font Mono" nil 'prepend)
 
 
   ;; --- Configure for 'emoji' script ---
@@ -523,10 +601,16 @@ to load the new symbol and emoji fonts."
   ;; (set-fontset-font t 'emoji "Noto Emoji" nil 'prepend) ;; If you install Noto Emoji
   ;; Most preferred for emojis -- use your main font here
   (set-fontset-font t 'emoji "JetBrainsMono Nerd Font Mono" nil 'prepend)
+  (set-fontset-font t 'emoji "Symbols Nerd Font Mono" nil 'prepend)
   )
 
 ;; to test if you have a font family installed:
 ;;   (find-font (font-spec :family "DejaVu Sans Mono"))
+
+;;;; Setup Rust LSP Server
+;; Fix project root first
+;;(after! rustic
+;;  (setq rustic-lsp-server 'rust-analyzer))
 
 ;;;; Setup LLDB
 (after! dape
@@ -542,7 +626,7 @@ to load the new symbol and emoji fonts."
           :program "a.out"))
 
   ;; Optional: make the minibuffer start on LLDB
-  ;;(setq dape-command '(lldb-dap))
+  ;; (setq dape-command '(lldb-dap))
   )
 
 ;; Then, add the fonts after your setup is complete:
@@ -550,23 +634,36 @@ to load the new symbol and emoji fonts."
           (lambda ()
             (progn
               (when (string-equal system-type "gnu/linux")
-                (my/setup-custom-font-fallbacks-linux)))))
+                (near/setup-custom-font-fallbacks-linux)))))
 
 ;; Enable ActivityWatch
-;; TODO Activity watch doesn't appear to work
 (after! activity-watch-mode
   (setq activity-watch-api-host "http://localhost:5600")
   (global-activity-watch-mode 1))
 
-;; Enable Grammar/ Spell check via eglot
+;; Enable llvm-mode
+(use-package! llvm-mode
+  :mode ("\\.ll\\'" . llvm-mode))
+
+;; Configure EGLOT Extras
 (after! eglot
   (setq-default eglot-workspace-configuration
                 '(:ltex-ls-plus (:language "en-US")))
+
+  ;; Enable Grammar/ Spell check via eglot
   (require 'eglot-ltex-plus)
   (dolist (mode-entry eglot-ltex-plus-active-modes)
     (let* ((mode (if (consp mode-entry) mode-entry))
            (hook (intern (format "%s-hook" mode))))
-      (add-hook hook #'eglot-ensure))))
+      (add-hook hook #'eglot-ensure)))
+
+  ;; Enable LLVM IR language server
+  (add-to-list 'eglot-server-programs
+               '(llvm-mode . ("llvm-ir-ls" "lsp"))))
+
+;; LLVM IR Support
+(add-to-list 'auto-mode-alist '("\\.ll\\'" . llvm-mode))
+(add-hook 'llvm-mode-hook #'eglot-ensure)
 
 ;; Load scripts
 (load! "lisp/scripts")

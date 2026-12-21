@@ -641,6 +641,10 @@ to load the new symbol and emoji fonts."
   (setq activity-watch-api-host "http://localhost:5600")
   (global-activity-watch-mode 1))
 
+;; Enable llvm-mode
+(use-package! llvm-mode
+  :mode ("\\.ll\\'" . llvm-mode))
+
 ;; Configure EGLOT Extras
 (after! eglot
   (setq-default eglot-workspace-configuration
@@ -657,7 +661,7 @@ to load the new symbol and emoji fonts."
   (add-to-list 'eglot-server-programs
                '(llvm-mode . ("llvm-ir-ls" "lsp"))))
 
-;; LLVM IR
+;; LLVM IR Support
 (add-to-list 'auto-mode-alist '("\\.ll\\'" . llvm-mode))
 (add-hook 'llvm-mode-hook #'eglot-ensure)
 

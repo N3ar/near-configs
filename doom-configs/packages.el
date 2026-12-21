@@ -37,6 +37,20 @@
 (package! claudemacs :recipe (:host github :repo "cpoile/claudemacs"))
 (package! eglot-ltex-plus
   :recipe (:host github :repo "emacs-languagetool/eglot-ltex-plus"))
+;; TODO Use a local version instead to guarantee match
+;;      I put additonal modules for later below for when that is relevant
+(package! llvm-mode
+  :recipe (:host github :repo "nverno/llvm-mode"))
+;; NOTE ENABLE ONCE USING LOCAL
+;;(package! tablegen-mode
+;;:recipe (:local-repo "/path/to/llvm-project/llvm/utils/emacs"
+;;:files ("tablegen-mode.el")
+;;:build (:not compile)))
+;;
+;;(package! mlir-mode
+;;:recipe (:local-repo "/path/to/llvm-project/mlir/utils/emacs"
+;;:files ("mlir-mode.el" "mlir-lsp-client.el")
+;;:build (:not compile)))
 
 ;; If the package you are trying to install does not contain a PACKAGENAME.el
 ;; file, or is located in a subdirectory of the repo, you'll need to specify

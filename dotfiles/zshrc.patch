@@ -1,3 +1,6 @@
+# NOTE Replace omz plugins line
+plugins=(git zsh-autosuggestions ssh colored-man-pages aliases direnv hermes opencode emacs)
+
 # NOTE APPEND to zshrc 
 
 if [[ "$TERM" == "linux" ]]; then
